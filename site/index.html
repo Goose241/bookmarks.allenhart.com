@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" id="themeColorMeta" content="#080d1a">
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png?v=5">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3">
+  <title>bookmarks.allenhart.com</title>
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("allenhart_bookmarks_theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.setAttribute("data-theme", savedTheme);
+        var tc = document.getElementById("themeColorMeta");
+        if (tc) tc.setAttribute("content", savedTheme === "light" ? "#eef4fc" : "#080d1a");
+      }
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="/style.css?v=11">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="/" onclick="selectTab('all', event)">
+      <img class="brand-logo" src="/media/logo-header.jpg?v=3" alt="bookmarks.allenhart.com Neon Heart Emblem">
+      <div>
+        <h1>bookmarks.allenhart.com</h1>
+      </div>
+    </a>
+    <nav class="site-nav" id="siteNav" aria-label="Primary navigation"></nav>
+  </div>
+</header>
+
+<div class="controls-bar" id="controlsBar">
+  <div class="controls-card">
+    <div class="search-row">
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" id="searchInput" class="search-input" placeholder="Search bookmarks, IPs, games, work portals... (press /)">
+        <button type="button" id="searchClear" class="search-clear" aria-label="Clear search">&times;</button>
+      </div>
+      <button type="button" id="pinnedFilterBtn" class="tool-btn" onclick="togglePinnedOnly()">★ Pinned <span id="pinnedCount">(0)</span></button>
+      <button type="button" class="tool-btn" id="collapseAllBtn" onclick="toggleCollapseAll()" title="Minimize or expand all category cards">▾ Collapse All</button>
+    </div>
+
+    <div class="editor-bar" id="editorBar" style="display:none;">
+      <div class="editor-bar-left">
+        <span class="editor-status">● Edit Mode</span>
+        <button type="button" class="tool-btn primary" onclick="openBookmarkModal()">+ Add Link</button>
+        <button type="button" class="tool-btn" onclick="openCategoryModal()">+ Add Category</button>
+        <button type="button" class="tool-btn" onclick="openOrganizeModal()">⇅ Organize</button>
+        <button type="button" class="tool-btn magenta" onclick="openImportModal()">⬆ Import Browser Bookmarks</button>
+      </div>
+      <div class="editor-bar-right">
+        <button type="button" class="tool-btn" id="guestPreviewBtn" onclick="toggleGuestPreview()" title="Preview how signed-out visitors see your bookmarks">👁 Preview as Guest</button>
+        <button type="button" class="tool-btn" onclick="exportBookmarksHtml()">⬇ Export HTML</button>
+        <button type="button" class="tool-btn" onclick="openEditorsModal()">⚙ Allowed Editors</button>
+      </div>
+    </div>
+
+    <div class="quick-strip" id="quickStrip"></div>
+  </div>
+</div>
+
+<main id="mainContent"></main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-links">
+      <span>&copy; Allen D. Hart</span>
+      <a class="social-pill" href="https://www.allenhart.com" target="_blank" rel="noopener">allenhart.com &#8599;</a>
+      <a class="social-pill" href="https://tree.allenhart.com" target="_blank" rel="noopener">🌳 Family Tree &#8599;</a>
+      <a class="social-pill" href="https://recipes.allenhart.com" target="_blank" rel="noopener">📖 Cookbook &#8599;</a>
+    </div>
+    <div class="footer-links">
+      <a class="social-pill" href="mailto:me@allenhart.com">✉ Email</a>
+      <a class="social-pill" href="https://www.facebook.com/goose241/" target="_blank" rel="noopener">Facebook</a>
+      <a class="social-pill" href="https://www.reddit.com/user/Goose241" target="_blank" rel="noopener">Reddit</a>
+      <a class="social-pill" href="https://twitter.com/Goose241" target="_blank" rel="noopener">Twitter / X</a>
+      <button type="button" class="social-pill" onclick="selectTab('terms')">Terms &amp; Conditions</button>
+    </div>
+  </div>
+</footer>
+
+<!-- SIGN IN MODAL -->
+<div class="modal-backdrop" id="signInModal" onclick="backdropClose(event, 'signInModal')">
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-label="Sign in with Google">
+    <div class="modal-head">
+      <h3>Sign in with Google</h3>
+      <button type="button" class="modal-close" onclick="closeModal('signInModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin:0;color:var(--text-soft);font-size:0.9rem;">Sign in with an authorized Google account to add, edit, delete, and import bookmarks directly to Cloudflare cloud storage.</p>
+      <div id="signInError" class="error-banner" style="display:none;"></div>
+      <div id="googleBtnHost" class="google-btn-host"></div>
+      <div id="googleSetupNotice" class="helper-box" style="display:none;"></div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="tool-btn" onclick="closeModal('signInModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD / EDIT BOOKMARK MODAL -->
+<div class="modal-backdrop" id="bookmarkModal" onclick="backdropClose(event, 'bookmarkModal')">
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-label="Add or edit bookmark">
+    <div class="modal-head">
+      <h3 id="bmModalTitle">Add Bookmark</h3>
+      <button type="button" class="modal-close" onclick="closeModal('bookmarkModal')">&times;</button>
+    </div>
+    <form id="bookmarkForm" onsubmit="submitBookmarkForm(event)">
+      <div class="modal-body">
+        <div class="field">
+          <label for="bmTitleInput">Title</label>
+          <input type="text" id="bmTitleInput" required placeholder="e.g. Cloudflare Dashboard">
+        </div>
+        <div class="field">
+          <label for="bmUrlInput">URL</label>
+          <input type="text" id="bmUrlInput" required placeholder="https://dash.cloudflare.com">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="bmSectionSelect">Section</label>
+            <select id="bmSectionSelect" onchange="onBmSectionChange()"></select>
+          </div>
+          <div class="field">
+            <label for="bmGroupSelect">Category</label>
+            <select id="bmGroupSelect" onchange="onBmGroupChange()"></select>
+          </div>
+        </div>
+        <div class="field" id="bmNewGroupWrap" style="display:none;">
+          <label for="bmNewGroupInput">New Category Name</label>
+          <input type="text" id="bmNewGroupInput" placeholder="e.g. AI Tools">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="bmTagInput">Optional Badge / Tag</label>
+            <input type="text" id="bmTagInput" placeholder="e.g. LAN, Work, Project">
+          </div>
+          <div class="field">
+            <label for="bmCopyInput">Optional Copy Value (IP / User)</label>
+            <input type="text" id="bmCopyInput" placeholder="e.g. 192.168.0.50">
+          </div>
+        </div>
+        <label class="privacy-check-row">
+          <input type="checkbox" id="bmPrivateInput"> 🔒 Hide this link unless signed in
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="tool-btn" onclick="closeModal('bookmarkModal')">Cancel</button>
+        <button type="submit" class="tool-btn primary">Save Bookmark</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ADD / EDIT CATEGORY MODAL -->
+<div class="modal-backdrop" id="categoryModal" onclick="backdropClose(event, 'categoryModal')">
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-label="Add or edit category">
+    <div class="modal-head">
+      <h3 id="catModalTitle">Add Category</h3>
+      <button type="button" class="modal-close" onclick="closeModal('categoryModal')">&times;</button>
+    </div>
+    <form id="categoryForm" onsubmit="submitCategoryForm(event)">
+      <div class="modal-body">
+        <div class="field-row">
+          <div class="field">
+            <label for="catSectionSelect">Section</label>
+            <select id="catSectionSelect" onchange="onCatSectionChange()"></select>
+          </div>
+          <div class="field">
+            <label for="catAccentSelect">Card Accent</label>
+            <select id="catAccentSelect">
+              <option value="cyan">Electric Cyan</option>
+              <option value="magenta">Neon Magenta</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row" id="catNewSectionRow" style="display:none;">
+          <div class="field">
+            <label for="catNewSectionLabel">New Section Name</label>
+            <input type="text" id="catNewSectionLabel" placeholder="e.g. Homelab">
+          </div>
+          <div class="field">
+            <label for="catNewSectionIcon">Section Icon (Emoji)</label>
+            <input type="text" id="catNewSectionIcon" value="📁" maxlength="4">
+          </div>
+        </div>
+        <div class="field">
+          <label for="catTitleInput">Category Name</label>
+          <input type="text" id="catTitleInput" required placeholder="e.g. AI &amp; Dev Tools">
+        </div>
+        <div class="field">
+          <label for="catNotesInput">Optional Quick Info Notes (one per line as <code>Label: Value</code>)</label>
+          <textarea id="catNotesInput" rows="3" placeholder="Username: allen@example.com&#10;Support: 800-555-0199"></textarea>
+        </div>
+        <label class="privacy-check-row">
+          <input type="checkbox" id="catPrivateInput"> 🔒 Hide this category unless signed in
+        </label>
+        <div class="merge-box" id="catMergeBox" style="display:none;">
+          <div class="merge-box-title">Merge into Another Category</div>
+          <p style="margin:0;font-size:0.81rem;color:var(--muted);">Moves all links and notes from this category into the target category (skipping duplicate URLs) and removes this category.</p>
+          <div class="merge-row">
+            <select id="catMergeTargetSelect" aria-label="Target category to merge into"></select>
+            <button type="button" class="tool-btn magenta" onclick="mergeCurrentCategory()">Merge Category</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="tool-btn danger" id="catDeleteBtn" style="display:none;margin-right:auto;" onclick="deleteCurrentCategory()">Delete Category</button>
+        <button type="button" class="tool-btn" id="catSortBtn" style="display:none;" onclick="sortCurrentCategoryAZ()">Sort Links A–Z</button>
+        <button type="button" class="tool-btn" onclick="closeModal('categoryModal')">Cancel</button>
+        <button type="submit" class="tool-btn primary">Save Category</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- IMPORT BROWSER BOOKMARKS MODAL -->
+<div class="modal-backdrop" id="importModal" onclick="backdropClose(event, 'importModal')">
+  <div class="modal-panel wide" role="dialog" aria-modal="true" aria-label="Import bookmarks">
+    <div class="modal-head">
+      <h3>Import Bookmarks from Any Browser</h3>
+      <button type="button" class="modal-close" onclick="closeModal('importModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="helper-box">
+        <strong>How to export from your browser:</strong>
+        <ul>
+          <li><strong>Chrome / Brave / Edge:</strong> Press <code>Ctrl+Shift+O</code> &rarr; Menu (<code>⋮</code> / <code>…</code>) &rarr; <em>Export bookmarks</em> (HTML file).</li>
+          <li><strong>Firefox:</strong> Press <code>Ctrl+Shift+O</code> &rarr; <em>Import and Backup</em> &rarr; <em>Export Bookmarks to HTML…</em></li>
+          <li><strong>Safari:</strong> Menu bar <em>File</em> &rarr; <em>Export</em> &rarr; <em>Bookmarks…</em></li>
+        </ul>
+      </div>
+
+      <div class="drop-zone" id="importDropZone" onclick="document.getElementById('importFileInput').click()">
+        <strong>Click to choose a bookmark file, or drag &amp; drop it here</strong>
+        <p>Supports HTML exports from Chrome, Edge, Firefox, Safari, Brave, Arc, plus Chrome/Edge JSON Bookmarks files.</p>
+        <input type="file" id="importFileInput" accept=".html,.htm,.json,text/html,application/json" style="display:none;">
+      </div>
+
+      <div id="importError" class="error-banner" style="display:none;"></div>
+
+      <div id="importPreviewWrap" style="display:none;">
+        <div class="field-row" style="margin-bottom:0.75rem;">
+          <div class="field">
+            <label for="importSectionSelect">Import into Section</label>
+            <select id="importSectionSelect" onchange="onImportSectionChange()"></select>
+          </div>
+          <div class="field" id="importNewSecWrap" style="display:none;">
+            <label for="importNewSecInput">New Section Name</label>
+            <input type="text" id="importNewSecInput" value="Imported" placeholder="e.g. Chrome Bookmarks">
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.55rem;">
+          <div id="importSummary" style="font-size:0.84rem;color:var(--text-soft);font-weight:600;"></div>
+          <div style="display:flex;gap:0.45rem;align-items:center;">
+            <label style="font-size:0.79rem;color:var(--muted);display:inline-flex;align-items:center;gap:0.35rem;cursor:pointer;">
+              <input type="checkbox" id="importSkipDupes" checked onchange="renderImportPreview()"> Skip duplicates
+            </label>
+            <button type="button" class="mini-action-btn" onclick="setAllImportFolders(true)">Select All</button>
+            <button type="button" class="mini-action-btn" onclick="setAllImportFolders(false)">None</button>
+          </div>
+        </div>
+        <div class="import-folder-list" id="importFolderList"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="tool-btn" onclick="closeModal('importModal')">Cancel</button>
+      <button type="button" class="tool-btn primary" id="importConfirmBtn" disabled onclick="confirmImportBookmarks()">Import Selected &amp; Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT SECTION MODAL -->
+<div class="modal-backdrop" id="sectionModal" onclick="backdropClose(event, 'sectionModal')">
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-label="Edit section">
+    <div class="modal-head">
+      <h3 id="secModalTitle">Edit Section</h3>
+      <button type="button" class="modal-close" onclick="closeModal('sectionModal')">&times;</button>
+    </div>
+    <form id="sectionForm" onsubmit="submitSectionForm(event)">
+      <div class="modal-body">
+        <div class="field-row">
+          <div class="field">
+            <label for="secLabelInput">Section Name</label>
+            <input type="text" id="secLabelInput" required placeholder="e.g. Homelab">
+          </div>
+          <div class="field">
+            <label for="secIconInput">Section Icon (Emoji)</label>
+            <input type="text" id="secIconInput" value="📁" maxlength="4">
+          </div>
+        </div>
+        <label class="privacy-check-row">
+          <input type="checkbox" id="secPrivateInput"> 🔒 Hide this entire section unless signed in
+        </label>
+        <div class="merge-box" id="secMergeBox" style="display:none;">
+          <div class="merge-box-title">Merge into Another Section</div>
+          <p style="margin:0;font-size:0.81rem;color:var(--muted);">Moves all categories from this section into the target section and removes this section.</p>
+          <div class="merge-row">
+            <select id="secMergeTargetSelect" aria-label="Target section to merge into"></select>
+            <button type="button" class="tool-btn magenta" onclick="mergeCurrentSection()">Merge Section</button>
+          </div>
+          <label style="font-size:0.8rem;color:var(--text-soft);display:inline-flex;align-items:center;gap:0.4rem;cursor:pointer;">
+            <input type="checkbox" id="secMergeCombineSame" checked> Combine categories that have the same name (skip duplicate URLs)
+          </label>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="tool-btn danger" id="secDeleteBtn" style="display:none;margin-right:auto;" onclick="deleteCurrentSection()">Delete Section</button>
+        <button type="button" class="tool-btn" onclick="closeModal('sectionModal')">Cancel</button>
+        <button type="submit" class="tool-btn primary">Save Section</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ORGANIZE SECTIONS & CATEGORIES MODAL -->
+<div class="modal-backdrop" id="organizeModal" onclick="backdropClose(event, 'organizeModal')">
+  <div class="modal-panel wide" role="dialog" aria-modal="true" aria-label="Organize sections and categories">
+    <div class="modal-head">
+      <h3>Organize Sections &amp; Categories</h3>
+      <button type="button" class="modal-close" onclick="closeModal('organizeModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin:0;font-size:0.86rem;color:var(--text-soft);">Reorder sections and categories, move categories between sections, or merge sections and categories together. Every change saves automatically to Cloudflare with Undo.</p>
+      <div id="orgDupeBanner" style="display:none;"></div>
+      <div class="org-list" id="organizeList"></div>
+      <form onsubmit="orgAddSection(event)" style="display:flex;gap:0.5rem;flex-wrap:wrap;padding-top:0.4rem;border-top:1px solid var(--border);">
+        <input type="text" id="orgNewSecIcon" value="📁" maxlength="4" aria-label="New section emoji" style="width:54px;text-align:center;padding:0.5rem;border-radius:9px;border:1px solid var(--border);background:var(--input-bg);color:var(--text);font-size:0.95rem;">
+        <input type="text" id="orgNewSecLabel" required placeholder="Add a new section tab..." style="flex:1;min-width:180px;padding:0.52rem 0.78rem;border-radius:9px;border:1px solid var(--border);background:var(--input-bg);color:var(--text);font-size:0.88rem;">
+        <button type="submit" class="tool-btn">+ Add Section</button>
+      </form>
+    </div>
+    <div class="modal-foot">
+      <span id="orgSaveStatus" style="margin-right:auto;font-size:0.8rem;color:var(--green);font-weight:600;">Changes auto-save to Cloudflare</span>
+      <button type="button" class="tool-btn primary" onclick="closeModal('organizeModal')">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- QUICK LAUNCH EDITOR MODAL -->
+<div class="modal-backdrop" id="quickLaunchModal" onclick="backdropClose(event, 'quickLaunchModal')">
+  <div class="modal-panel wide" role="dialog" aria-modal="true" aria-label="Edit Quick Launch bar">
+    <div class="modal-head">
+      <h3>Edit Quick Launch Bar</h3>
+      <button type="button" class="modal-close" onclick="closeModal('quickLaunchModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin:0;font-size:0.86rem;color:var(--text-soft);">Add, edit, reorder, hide, or remove links in the Quick Launch bar. Every change saves automatically to Cloudflare with Undo.</p>
+      <div class="org-list" id="quickLaunchList"></div>
+      <form id="quickLaunchForm" onsubmit="submitQuickLaunchItem(event)" style="display:flex;flex-direction:column;gap:0.6rem;padding-top:0.75rem;border-top:1px solid var(--border);">
+        <div style="font-size:0.8rem;font-weight:700;color:var(--primary);text-transform:uppercase;letter-spacing:0.5px;" id="qlFormHeading">Add Quick Launch Link</div>
+        <div class="field-row">
+          <div class="field">
+            <label for="qlTitleInput">Label</label>
+            <input type="text" id="qlTitleInput" required placeholder="e.g. Gmail">
+          </div>
+          <div class="field">
+            <label for="qlUrlInput">URL</label>
+            <input type="text" id="qlUrlInput" required placeholder="https://gmail.com">
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.6rem;flex-wrap:wrap;">
+          <label class="privacy-check-row" style="padding:0.42rem 0.7rem;font-size:0.81rem;">
+            <input type="checkbox" id="qlPrivateInput"> 🔒 Hide unless signed in
+          </label>
+          <div style="display:flex;gap:0.45rem;">
+            <button type="button" class="tool-btn" id="qlCancelEditBtn" style="display:none;" onclick="resetQuickLaunchForm()">Cancel Edit</button>
+            <button type="submit" class="tool-btn primary" id="qlSubmitBtn">+ Add to Quick Launch</button>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-foot">
+      <span id="qlSaveStatus" style="margin-right:auto;font-size:0.8rem;color:var(--green);font-weight:600;">Changes auto-save to Cloudflare</span>
+      <button type="button" class="tool-btn primary" onclick="closeModal('quickLaunchModal')">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- ALLOWED EDITORS MODAL -->
+<div class="modal-backdrop" id="editorsModal" onclick="backdropClose(event, 'editorsModal')">
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-label="Allowed Google accounts">
+    <div class="modal-head">
+      <h3>Allowed Google Accounts</h3>
+      <button type="button" class="modal-close" onclick="closeModal('editorsModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin:0;font-size:0.87rem;color:var(--text-soft);">Anyone can view bookmarks, and only the Google accounts listed below are allowed to sign in and edit.</p>
+      <div class="email-chip-list" id="editorsList"></div>
+      <form onsubmit="addAllowedEditor(event)" style="display:flex;gap:0.5rem;">
+        <input type="email" id="newEditorEmail" required placeholder="Add another Google email..." style="flex:1;padding:0.55rem 0.78rem;border-radius:9px;border:1px solid var(--border);background:var(--input-bg);color:var(--text);font-size:0.88rem;">
+        <button type="submit" class="tool-btn primary">Add</button>
+      </form>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="tool-btn" onclick="closeModal('editorsModal')">Done</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/bookmarks-data.js?v=8"></script>
+<script src="/app.js?v=11"></script>
+</body>
+</html>

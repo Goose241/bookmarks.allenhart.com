@@ -1,0 +1,15 @@
+{
+  "name": "bookmarks-allenhart",
+  "compatibility_date": "2026-12-20",
+  "pages_build_output_dir": "./site",
+  "kv_namespaces": [
+    {
+      "binding": "BOOKMARKS_KV",
+      "id": "b0ad5dd0a0b849079e0fe0b9208ddb4d"
+    }
+  ],
+  "vars": {
+    "ALLOWED_EMAILS": "goose241@gmail.com",
+    "GOOGLE_CLIENT_ID": "292319780853-e5rf07h2opo65anr9030fltq8ld3iqfl.apps.googleusercontent.com"
+  }
+}
